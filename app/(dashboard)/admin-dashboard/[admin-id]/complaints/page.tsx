@@ -2,7 +2,6 @@
 
 import { Suspense, useCallback } from "react";
 import { useParams } from "next/navigation";
-import { deleteComplaint, getAllComplaints, updateComplaint } from "@/app/actions/complaints";
 import { MaintenanceBoard } from "@/components/admin/maintenance-board";
 
 /**
@@ -13,13 +12,19 @@ function Complaints() {
   const adminId = useParams<{ "admin-id": string }>()["admin-id"];
   const load = useCallback(async () => {
     const result = await getAllComplaints(adminId);
-    return result.ok ? { ok: true as const, data: { scopeTitle: null, requests: result.data } } : result;
+    return result.ok
+      ? { ok: true as const, data: { scopeTitle: null, requests: result.data } }
+      : result;
   }, [adminId]);
   const update = useCallback(
-    (id: string, input: { status: string; response: string }) => updateComplaint(adminId, id, input),
+    (id: string, input: { status: string; response: string }) =>
+      updateComplaint(adminId, id, input),
     [adminId],
   );
-  const remove = useCallback((id: string) => deleteComplaint(adminId, id), [adminId]);
+  const remove = useCallback(
+    (id: string) => deleteComplaint(adminId, id),
+    [adminId],
+  );
   return (
     <MaintenanceBoard
       kind="complaint"
