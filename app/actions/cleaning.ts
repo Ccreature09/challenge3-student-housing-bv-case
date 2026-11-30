@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/server-auth";
 import { runAction, UserError } from "@/lib/action-result";
 import { isoDate, oneOf, requireUuid } from "@/lib/validation";
 import { selectHouseCleaningTasks } from "@/lib/cleaning-queries";
+import { REPEATS, scheduleDueDates, type Repeat } from "@/lib/cleaning-schedule";
 
 export type { CleaningTaskRow, CleaningStatus } from "@/lib/cleaning-queries";
 import {
@@ -66,9 +67,6 @@ export async function getHouseCleaningData(adminId: string, houseId: string) {
   });
 }
 
-const REPEATS = ["none", "weekly", "biweekly", "monthly"] as const;
-type Repeat = (typeof REPEATS)[number];
-
 type CreateCleaningInput = {
   areaId?: string;
   newAreaName?: string;
@@ -80,21 +78,6 @@ type CreateCleaningInput = {
   mode: "rotate" | "fixed";
   fixedRoomId?: string;
 };
-
-function addDueDate(start: string, repeat: Repeat, occurrence: number) {
-  const [year, month, day] = start.split("-").map(Number);
-  const date = new Date(year, month - 1, day);
-  if (repeat === "weekly") date.setDate(day + 7 * occurrence);
-  if (repeat === "biweekly") date.setDate(day + 14 * occurrence);
-  if (repeat === "monthly") {
-    date.setDate(1);
-    date.setMonth(date.getMonth() + occurrence);
-    date.setDate(
-      Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()),
-    );
-  }
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 
 export async function createCleaningTasks(
   adminId: string,
@@ -135,7 +118,7 @@ export async function createCleaningTasks(
       throw new UserError("Choose a room with an active tenant.");
     }
 
-    const count = repeat === "none" ? 1 : 4;
+    const dueDates = scheduleDueDates(firstDue, repeat);
 
     await db.transaction(async (tx) => {
       let areaId = input.areaId;
@@ -173,18 +156,18 @@ export async function createCleaningTasks(
       if (!area) throw new UserError("The selected shared space does not belong to this house.");
 
       await tx.insert(cleaningTasks).values(
-        Array.from({ length: count }, (_, occurrence) => ({
+        dueDates.map((dueDate, occurrence) => ({
           areaId: area.id,
           assignedRoomId: assignedRoomId ?? roomIds[occurrence % roomIds.length],
           title: input.title.trim(),
           description: input.description.trim() || null,
-          dueDate: addDueDate(firstDue, repeat, occurrence),
+          dueDate,
           status: "open" as const,
           createdByEmployeeId: admin.id,
         })),
       );
     });
-    return count;
+    return dueDates.length;
   });
 }
 

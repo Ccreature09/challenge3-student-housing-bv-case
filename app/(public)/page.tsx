@@ -47,7 +47,7 @@ export default function Page() {
 
           {/* Cleaning box */}
           <a
-            href="/home/cleaning"
+            href="/login"
             className="group relative block bg-blue-400 h-70 w-70 mx-auto overflow-hidden rounded-lg m-4"
           >
             <img
@@ -77,7 +77,7 @@ export default function Page() {
           </a>
 
           <a
-            href="/home/cleaning"
+            href="/login"
             className="group relative block bg-blue-400 h-70 w-70 mx-auto overflow-hidden rounded-lg m-4"
           >
             <img
