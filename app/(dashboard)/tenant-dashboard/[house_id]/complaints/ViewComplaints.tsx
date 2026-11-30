@@ -6,10 +6,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type Complaint = {
+    id: string;
     title: string;
     location: string;
     description: string;
     photo: string | null;
+    createdAt: string | null;
+    status: string | null;
 };
 
 type ViewComplaintsProps = {
@@ -73,12 +76,14 @@ export default function ViewComplaints({ houseId }: ViewComplaintsProps) {
                         <th className="border p-3">Location</th>
                         <th className="border p-3">Description</th>
                         <th className="border p-3">Photo</th>
+                        <th className="border p-3">Created At</th>
+                        <th className="border p-3">Status</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    {complaints.map((complaint, index) => (
-                        <tr key={index}>
+                    {complaints.map((complaint) => (
+                        <tr key={complaint.id}>
 
                             <td className="border p-3">
                                 {complaint.title}
@@ -105,6 +110,16 @@ export default function ViewComplaints({ houseId }: ViewComplaintsProps) {
                                 ) : (
                                     "No photo provided"
                                 )}
+                            </td>
+
+                            <td className="border p-3">
+                                {complaint.createdAt
+                                    ? new Date(complaint.createdAt).toLocaleDateString()
+                                    : "Not available"}
+                            </td>
+
+                            <td className="border p-3">
+                                {complaint.status || "Pending"}
                             </td>
 
                         </tr>

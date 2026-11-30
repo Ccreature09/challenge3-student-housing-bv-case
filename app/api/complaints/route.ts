@@ -71,13 +71,16 @@ export async function POST(request: Request) {
 export async function GET() {
     try {
         const complaints = await db
-            .select({
-                title: maintenanceOrComplaints.title,
-                location: maintenanceOrComplaints.location,
-                description: maintenanceOrComplaints.description,
-                photo: maintenanceOrComplaints.photo,
-            })
-            .from(maintenanceOrComplaints);
+
+        .select({
+            title: maintenanceOrComplaints.title,
+            location: maintenanceOrComplaints.location,
+            description: maintenanceOrComplaints.description,
+            photo: maintenanceOrComplaints.photo,
+            createdAt: maintenanceOrComplaints.createdAt,
+            status: maintenanceOrComplaints.status,
+        })
+        .from(maintenanceOrComplaints)
 
             return NextResponse.json(
                 { complaints },

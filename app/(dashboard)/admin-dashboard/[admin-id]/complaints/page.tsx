@@ -1,43 +1,129 @@
+
 "use client";
 
-import { Suspense, useCallback } from "react";
-import { useParams } from "next/navigation";
-import { deleteComplaint, getAllComplaints, updateComplaint } from "@/app/actions/complaints";
-import { MaintenanceBoard } from "@/components/admin/maintenance-board";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
-/**
- * Ele's admin complaints page (Submitted / In progress / Resolved counters,
- * a table of complaints and "Edit status"), now reading and saving real data.
- */
-function Complaints() {
-  const adminId = useParams<{ "admin-id": string }>()["admin-id"];
-  const load = useCallback(async () => {
-    const result = await getAllComplaints(adminId);
-    return result.ok ? { ok: true as const, data: { scopeTitle: null, requests: result.data } } : result;
-  }, [adminId]);
-  const update = useCallback(
-    (id: string, input: { status: string; response: string }) => updateComplaint(adminId, id, input),
-    [adminId],
-  );
-  const remove = useCallback((id: string) => deleteComplaint(adminId, id), [adminId]);
-  return (
-    <MaintenanceBoard
-      kind="complaint"
-      title={() => "Complaints"}
-      load={load}
-      onUpdate={update}
-      onDelete={remove}
-      showHouse
-      backHref={`/admin-dashboard/${adminId}/home`}
-      backLabel="Back to dashboard"
-    />
-  );
-}
+type Complaint = {
+    title: string;
+    location: string;
+    description: string;
+    photo: string | null;
+    createdAt: string | null;
+    status: string | null;
+};
 
-export default function ComplaintsPage() {
-  return (
-    <Suspense fallback={null}>
-      <Complaints />
-    </Suspense>
-  );
+type ViewComplaintsProps = {
+    houseId: string;
+};
+
+export default function ViewComplaints({ houseId }: ViewComplaintsProps) {
+    const [complaints, setComplaints] = useState<Complaint[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    const base = `/tenant-dashboard/${houseId}/complaints`;
+
+    useEffect(() => {
+        async function getComplaints() {
+            try {
+                const response = await fetch("/api/complaints");
+
+                if (!response.ok) {
+                    throw new Error("Could not fetch complaints");
+                }
+
+                const data = await response.json();
+
+                setComplaints(data.complaints);
+
+            } catch (error) {
+                console.error(error);
+
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        getComplaints();
+    }, []);
+
+    if (loading) {
+        return <p>Loading...</p>;
+    }
+
+    return (
+        <main className="p-8">
+
+            <h1 className="text-2xl font-bold mb-6">
+                View Complaints
+            </h1>
+
+            <table className="w-full border-collapse border">
+
+            <thead>
+                <tr className="bg-gray-200">
+                    <th className="border p-3">Title</th>
+                    <th className="border p-3">Location</th>
+                    <th className="border p-3">Description</th>
+                    <th className="border p-3">Photo</th>
+                    <th className="border p-3">Created At</th>
+                    <th className="border p-3">Status</th>
+                </tr>
+            </thead>
+
+                <tbody>
+                    {complaints.map((complaint, index) => (
+                        <tr key={index}>
+
+                            <td className="border p-3">
+                                {complaint.title}
+                            </td>
+
+                            <td className="border p-3">
+                                {complaint.location}
+                            </td>
+
+                            <td className="border p-3">
+                                {complaint.description}
+                            </td>
+
+                            <td className="border p-3">
+                                {complaint.photo ? (
+                                    <a
+                                        href={complaint.photo}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 underline"
+                                    >
+                                        View photo
+                                    </a>
+                                ) : (
+                                    "No photo provided"
+                                )}
+                            </td>
+                            <td className="border p-3">
+                                {complaint.createdAt
+                                    ? new Date(complaint.createdAt).toLocaleDateString()
+                                    : "Not available"}
+                            </td>
+
+                            <td className="border p-3">
+                                {complaint.status || "Pending"}
+                            </td>
+
+                        </tr>
+                    ))}
+                </tbody>
+
+            </table>
+
+            {complaints.length === 0 && (
+                <p className="mt-4">
+                    No complaints have been submitted.
+                </p>
+            )}
+
+        </main>
+    );
 }
