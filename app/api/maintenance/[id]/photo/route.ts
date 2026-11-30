@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getAuthenticatedProfile } from "@/lib/server-auth";
 import { maintenanceOrComplaints, roomAssignments, rooms } from "@/supabase/migrations/schema";
@@ -72,12 +72,13 @@ export async function GET(
       submittedBy: maintenanceOrComplaints.submittedBy,
       houseId: maintenanceOrComplaints.houseId,
       roomId: maintenanceOrComplaints.roomId,
+      type: maintenanceOrComplaints.type,
     })
     .from(maintenanceOrComplaints)
     .where(
       and(
         eq(maintenanceOrComplaints.id, id),
-        eq(maintenanceOrComplaints.type, "maintenance"),
+        inArray(maintenanceOrComplaints.type, ["maintenance", "complaint"]),
       ),
     )
     .limit(1);
@@ -90,7 +91,8 @@ export async function GET(
   // room's, and those of their house's shared spaces.
   const isPrivileged = profile.role === "admin" || profile.role === "staff";
   let allowed = isPrivileged || row.submittedBy === profile.id;
-  if (!allowed && row.houseId) {
+  // Complaints stay private to the tenant who filed them.
+  if (!allowed && row.houseId && row.type === "maintenance") {
     const [tenancy] = await db
       .select({ roomId: rooms.id })
       .from(roomAssignments)

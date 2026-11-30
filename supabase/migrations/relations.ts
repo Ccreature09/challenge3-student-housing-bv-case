@@ -62,7 +62,3 @@ export const roomAssignmentsRelations = relations(roomAssignments, ({one}) => ({
 		references: [users.id]
 	}),
 }));
-
-export const usersInAuthRelations = relations(usersInAuth, ({many}) => ({
-	users: many(users),
-}));

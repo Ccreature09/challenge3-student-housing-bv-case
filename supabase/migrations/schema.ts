@@ -1,9 +1,12 @@
-import { pgTable, foreignKey, timestamp, varchar, uuid, index, unique, check, integer, numeric, date, pgPolicy, pgEnum } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, timestamp, varchar, uuid, index, unique, check, integer, numeric, date, text, pgPolicy, pgEnum, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const contractStatus = pgEnum("contract_status", ['pending', 'active', 'ended', 'cancelled'])
 export const userRole = pgEnum("user_role", ['tenant', 'staff', 'admin'])
-
+export const cleaningStatus = pgEnum("cleaning_status", ['open', 'done'])
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+	dataType: () => "bytea",
+});
 
 export const calendarEvents = pgTable("CALENDAR_EVENTS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
@@ -33,19 +36,35 @@ export const maintenanceOrComplaints = pgTable("MAINTENANCE_OR_COMPLAINTS", {
 	title: varchar(),
 	description: varchar(),
 	// TODO: failed to parse database type 'bytea'
-	photo: unknown("photo"),
+	photo: bytea("photo"),
 	status: varchar(),
 	type: varchar(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }),
 	resolvedAt: timestamp("resolved_at", { withTimezone: true, mode: 'string' }),
-	submittedBy: uuid("submitted_by").defaultRandom(),
-	id: uuid().defaultRandom().notNull(),
+	submittedBy: uuid("submitted_by"),
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	houseId: uuid("house_id"),
+	roomId: uuid("room_id"),
+	location: varchar({ length: 150 }),
+	response: text(),
 }, (table) => [
+	index("idx_maintenance_house_id").using("btree", table.houseId.asc().nullsLast().op("uuid_ops")),
+	index("idx_maintenance_room_id").using("btree", table.roomId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 			columns: [table.submittedBy],
 			foreignColumns: [users.id],
 			name: "MAINTENANCE_OR_COMPLAINTS_submitted_by_fkey"
 		}),
+	foreignKey({
+			columns: [table.houseId],
+			foreignColumns: [houses.id],
+			name: "MAINTENANCE_OR_COMPLAINTS_house_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.roomId],
+			foreignColumns: [rooms.id],
+			name: "MAINTENANCE_OR_COMPLAINTS_room_id_fkey"
+		}).onDelete("cascade"),
 ]);
 
 export const announcements = pgTable("ANNOUNCEMENTS", {
@@ -55,12 +74,19 @@ export const announcements = pgTable("ANNOUNCEMENTS", {
 	priority: varchar(),
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	createdBy: uuid("created_by"),
+	houseId: uuid("house_id"),
 }, (table) => [
+	index("idx_announcements_house_id").using("btree", table.houseId.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
 			columns: [table.createdBy],
 			foreignColumns: [users.id],
 			name: "ANNOUNCEMENTS_created_by_fkey"
 		}),
+	foreignKey({
+			columns: [table.houseId],
+			foreignColumns: [houses.id],
+			name: "ANNOUNCEMENTS_house_id_fkey"
+		}).onDelete("cascade"),
 ]);
 
 export const houses = pgTable("HOUSES", {
@@ -113,6 +139,57 @@ export const roomAssignments = pgTable("ROOM_ASSIGNMENTS", {
 	check("contracts_dates_valid", sql`(end_date IS NULL) OR (end_date >= start_date)`),
 ]);
 
+export const cleaningAreas = pgTable("cleaning_areas", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	houseId: uuid("house_id").notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	floor: integer().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_cleaning_areas_house_id").using("btree", table.houseId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+		columns: [table.houseId],
+		foreignColumns: [houses.id],
+		name: "cleaning_areas_house_id_fkey",
+	}).onDelete("cascade"),
+	unique("cleaning_areas_house_name_floor_key").on(table.houseId, table.name, table.floor),
+]);
+
+export const cleaningTasks = pgTable("cleaning_tasks", {
+	id: uuid().defaultRandom().primaryKey().notNull(),
+	areaId: uuid("area_id").notNull(),
+	assignedRoomId: uuid("assigned_room_id").notNull(),
+	title: varchar({ length: 150 }).notNull(),
+	description: text(),
+	dueDate: date("due_date").notNull(),
+	status: cleaningStatus().default("open").notNull(),
+	completionNote: text("completion_note"),
+	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
+	lastRemindedAt: timestamp("last_reminded_at", { withTimezone: true, mode: 'string' }),
+	createdByEmployeeId: uuid("created_by_employee_id"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_cleaning_tasks_area_id").using("btree", table.areaId.asc().nullsLast().op("uuid_ops")),
+	index("idx_cleaning_tasks_assigned_room_id").using("btree", table.assignedRoomId.asc().nullsLast().op("uuid_ops")),
+	index("idx_cleaning_tasks_due_date").using("btree", table.dueDate.asc().nullsLast().op("date_ops")),
+	foreignKey({
+		columns: [table.areaId],
+		foreignColumns: [cleaningAreas.id],
+		name: "cleaning_tasks_area_id_fkey",
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.assignedRoomId],
+		foreignColumns: [rooms.id],
+		name: "cleaning_tasks_assigned_room_id_fkey",
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.createdByEmployeeId],
+		foreignColumns: [users.id],
+		name: "cleaning_tasks_created_by_employee_id_fkey",
+	}).onDelete("set null"),
+	check("cleaning_tasks_completion_state_check", sql`(status = 'open' AND completed_at IS NULL) OR (status = 'done' AND completed_at IS NOT NULL)`),
+]);
+
 export const users = pgTable("USERS", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	authUserId: uuid("auth_user_id"),
@@ -124,11 +201,6 @@ export const users = pgTable("USERS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
-	foreignKey({
-			columns: [table.authUserId],
-			foreignColumns: [users.id],
-			name: "users_auth_user_id_fkey"
-		}).onDelete("set null"),
 	unique("users_auth_user_id_key").on(table.authUserId),
 	unique("users_email_key").on(table.email),
 	unique("users_phone_number_key").on(table.phoneNumber),

@@ -31,6 +31,7 @@ export function MaintenanceBoard({
   onUpdate,
   onDelete,
   showHouse = false,
+  kind = "maintenance",
   backHref,
   backLabel,
 }: {
@@ -39,6 +40,8 @@ export function MaintenanceBoard({
   onUpdate: (requestId: string, input: { status: string; response: string }) => Promise<ActionResult>;
   onDelete: (requestId: string) => Promise<ActionResult>;
   showHouse?: boolean;
+  /** Complaints have no room or shared space, only a free-text location, and use other wording. */
+  kind?: "maintenance" | "complaint";
   backHref?: string;
   backLabel?: string;
 }) {
@@ -50,6 +53,10 @@ export function MaintenanceBoard({
   const counts = Object.fromEntries(
     statuses.map((status) => [status, requests.filter((request) => request.status === status).length]),
   ) as Record<MaintenanceStatus, number>;
+
+  const isComplaint = kind === "complaint";
+  const place = (row: MaintenanceRequestDTO) =>
+    isComplaint ? row.location : row.roomNumber !== null ? `Room ${row.roomNumber}` : "Shared space";
 
   const columns: Column<MaintenanceRequestDTO>[] = [
     { key: "title", header: "Title", render: (row) => <span className="font-medium">{row.title}</span>, sortValue: (row) => row.title },
@@ -63,14 +70,14 @@ export function MaintenanceBoard({
       : []),
     {
       key: "place",
-      header: "Where",
+      header: isComplaint ? "Location" : "Where",
       render: (row) => (
         <>
-          {row.roomNumber !== null ? `Room ${row.roomNumber}` : "Shared space"}
-          <div className="text-xs text-muted-foreground">{row.location}</div>
+          {place(row)}
+          {!isComplaint && <div className="text-xs text-muted-foreground">{row.location}</div>}
         </>
       ),
-      sortValue: (row) => row.roomNumber ?? -1,
+      sortValue: (row) => (isComplaint ? row.location : row.roomNumber ?? -1),
     },
     { key: "by", header: "Tenant", render: (row) => row.submittedBy?.name ?? "—", sortValue: (row) => row.submittedBy?.name ?? null },
     { key: "submitted", header: "Submitted", render: (row) => formatDate(row.submittedAt), sortValue: (row) => row.submittedAt },
@@ -106,7 +113,7 @@ export function MaintenanceBoard({
             )
           )}
           <div>
-            <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Maintenance requests from tenants</p>
+            <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">{isComplaint ? "Complaints from tenants" : "Maintenance requests from tenants"}</p>
             <h1 className="text-2xl font-bold text-primary">{selected ? selected.title : title(data?.scopeTitle ?? null)}</h1>
           </div>
         </div>
@@ -143,19 +150,19 @@ export function MaintenanceBoard({
                   options: statuses.map((status) => ({ value: status, label: status })),
                   matches: (row, value) => row.status === value,
                 },
-                {
+                ...(isComplaint ? [] : [{
                   key: "place",
                   label: "Where",
                   options: [
                     { value: "room", label: "Rooms" },
                     { value: "shared", label: "Shared spaces" },
                   ],
-                  matches: (row, value) => (value === "room") === (row.roomId !== null),
-                },
+                  matches: (row: MaintenanceRequestDTO, value: string) => (value === "room") === (row.roomId !== null),
+                }]),
               ]}
               onRowClick={(row) => setSelectedId(row.id)}
-              rowLabel={(row) => `Open request ${row.title}`}
-              emptyText="No tenant has reported a problem here yet."
+              rowLabel={(row) => `Open ${isComplaint ? "complaint" : "request"} ${row.title}`}
+              emptyText={isComplaint ? "No tenant has filed a complaint yet." : "No tenant has reported a problem here yet."}
             />
           </div>
         </>
@@ -167,7 +174,7 @@ export function MaintenanceBoard({
             <div className="flex items-start justify-between gap-4">
               <p className="text-xs text-muted-foreground">
                 {selected.houseName ? `${selected.houseName} / ` : ""}
-                {selected.roomNumber !== null ? `Room ${selected.roomNumber}` : "Shared space"} / {selected.location} /{" "}
+                {isComplaint ? selected.location : `${place(selected)} / ${selected.location}`} /{" "}
                 {selected.submittedBy?.name ?? "Unknown"} / Submitted {formatDate(selected.submittedAt)}
                 {selected.resolvedAt ? ` / Resolved ${formatDate(selected.resolvedAt)}` : ""}
               </p>
