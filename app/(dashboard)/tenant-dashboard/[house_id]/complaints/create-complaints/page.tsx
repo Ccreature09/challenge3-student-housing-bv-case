@@ -1,131 +1,94 @@
-"use client" //allows for use of event handlers
+"use client"; // allows for use of event handlers
 
-import { Button } from "@/components/ui/button"
-import { useState, SubmitEvent } from "react";
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
+import { createComplaint } from "@/app/actions/complaints";
+import { Button } from "@/components/ui/button";
 
+const fieldClass =
+  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm leading-tight text-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none";
 
+/** Ele's complaint form: title, location, description and an optional photo, saved to the database. */
+function CreateComplaints() {
+  const houseId = useParams<{ house_id: string }>().house_id;
+  const router = useRouter();
+  const listUrl = `/tenant-dashboard/${houseId}/complaints`;
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-export default function CreateComplaints() {
-    const [title, setTitle] = useState("");
-    const [location, setLocation] = useState("");
-    const [description, setDescription] = useState("");
-    const [photo, setPhoto] = useState("");
+  async function formSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); // stops the page from refreshing on submit
+    setSubmitting(true);
+    setError("");
+    // FormData carries the text fields and the photo file to the server action.
+    const result = await createComplaint(houseId, new FormData(event.currentTarget));
+    setSubmitting(false);
+    if (!result.ok) return setError(result.error);
+    router.push(listUrl);
+  }
 
-    async function formSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault(); //stops page from refreshing upon form submit
-    
-        const response = await fetch("/api/complaints", { //fetch sends request to backend
-            method: "POST",
+  return (
+    <main className="flex-1 px-8 py-6">
+      <div className="mb-6 flex items-center gap-3">
+        <Link href={listUrl} aria-label="Back to my complaints" className="rounded-lg p-2 text-primary hover:bg-accent">
+          <ChevronLeft className="size-5" />
+        </Link>
+        <h1 className="text-2xl font-bold text-primary">Create Complaint</h1>
+      </div>
 
-            headers: { //the following lines (up to first } ) are important to parse request bodies (POST, PUT) correctly
-                "Content-Type": "application/json",
-             },
-              //application/json is the official IANA registered MIME type for JSON => it indicates the message body for JSON data
-            body: JSON.stringify({ //stringify converts JS object into JSON, allowing it to be sent in the request
-                title: title,
-                location:location,
-                description:description,
-                photo: photo,
-            }), 
-        });
+      <form onSubmit={formSubmit} className="max-w-xl space-y-5 rounded-2xl border border-border bg-card p-8 shadow-sm">
+        {error && (
+          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
+        )}
 
+        <label className="block text-sm font-semibold">
+          Title
+          <input name="title" type="text" required maxLength={150} placeholder="Enter a Complaint title" className={`${fieldClass} mt-2`} />
+        </label>
 
-        if (!response.ok) throw new Error('Failed to Submit!');
-        const data = await response.json();
-        alert(data.message);
-    }
+        <label className="block text-sm font-semibold">
+          Location
+          <input name="location" type="text" required maxLength={150} placeholder="Enter the Building and Building Number" className={`${fieldClass} mt-2`} />
+        </label>
 
-    
-    
-    return(<div>
-        <p className = "text-center text-2xl">Create Complaints</p>
+        <label className="block text-sm font-semibold">
+          Description
+          <textarea name="description" required rows={5} maxLength={4000} placeholder="Describe your Complaint" className={`${fieldClass} mt-2`} />
+        </label>
 
-        <div className="w-full max-w-xs">
-        
-        <form onSubmit={formSubmit} className="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4 w-250 h-210">
-            
-            <div className="mb-4">
+        <div className="space-y-2">
+          <label htmlFor="imageUpload" className="block text-sm font-semibold">Photo (optional)</label>
+          <div className="flex items-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/photo.webp" alt="" className="size-16" />
+            {/* A file input cannot be controlled by React state; the file is read from FormData on submit. */}
+            <input
+              id="imageUpload"
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="text-sm file:mr-3 file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">JPEG, PNG, WebP or GIF, up to 5 MB.</p>
+        </div>
 
-                    Title
-                
-                <input
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                id="username"
-                type="text"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="Enter a Complaint title"
-                required
-                />
-            
-            </div>
-                
-                <div className="mb-6">
-                <label className="block text-gray-700 text-sm font-bold mb-2">
+        <div className="flex justify-end">
+          <Button type="submit" disabled={submitting} className="h-11 rounded-xl px-6">
+            {submitting ? "Submitting…" : "Submit Complaint"}
+          </Button>
+        </div>
+      </form>
+    </main>
+  );
+}
 
-                    Location
-
-                </label>
-
-                <input
-                className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                id="username"
-                type="text"
-                value={location}
-                onChange={(event) => setLocation(event.target.value)}
-                placeholder="Enter the Building and Building Number"/>
-                
-
-                <div className="mb-6">
-                
-                <label className="block text-gray-700 text-sm font-bold mb-2">
-
-                    Description
-
-                </label>
-
-                <input 
-                    className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight h-50 focus:outline-none focus:shadow-outline" 
-                    id="username"
-                    type="text"
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    placeholder="Describe your Complaint"/>
-                </div>
-                </div>
-
-                
-                <div className="mb-6">
-                <label className="block text-gray-700 text-sm font-bold mb-2">
-
-                    Photo (optional)
-                    
-                </label>
-                <img src="/images/photo.webp" alt="Camera image" className="w-20 h-20"></img>
-                <input
-                     className="shadow appearance-none border rounded w-60 py-2 px-3 text-gray-700 leading-tight h-50 focus:outline-none focus:shadow-outline" 
-                    type="file"
-                    id="imageUpload"
-                    name="image"
-                    accept="image/*"
-                    value={photo}
-                    onChange={(event) => setPhoto(event.target.value)}
-                    placeholder="Insert a Picture"/>
-                    
-
-                </div>
-
-                <div className="flex items-center justify-between">
-               
-                <button className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded border-3 absolute top-1/2 left-1/2 -translate-x-[100%] -translate-y-[-750%] border-blue-900 focus:outline-none focus:shadow-outline" type="button">
-                    <Button type="submit">Submit Complaint</Button>
-                </button>
-                </div>
-            </form>
-            <p className="text-center text-gray-500 text-xs">
-                &copy;2020 Acme Corp. All rights reserved.
-            </p>
-</div>
-    </div>
-    )
-};
+export default function CreateComplaintsPage() {
+  return (
+    <Suspense fallback={null}>
+      <CreateComplaints />
+    </Suspense>
+  );
+}

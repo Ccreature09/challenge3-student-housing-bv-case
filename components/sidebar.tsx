@@ -182,6 +182,7 @@ function Navigation() {
               { title: "Dashboard", url: `${base}/home`, icon: LayoutDashboard },
               { title: "Users", url: `${base}/users`, icon: Users },
               { title: "All maintenance", url: `${base}/maintenance`, icon: Wrench },
+              { title: "Complaints", url: `${base}/complaints`, icon: MessageSquareWarning },
             ]}
           />
         </NavGroup>

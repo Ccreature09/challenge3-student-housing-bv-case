@@ -1,65 +1,112 @@
 "use server";
 
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { getAuthenticatedProfile } from "@/lib/server-auth";
-import {
-  users,
-  maintenanceOrComplaints,
-  houses,
-  rooms,
-  roomAssignments,
-  announcements,
-  calendarEvents
-} from "@/supabase/migrations/schema";
-import { NextResponse } from "next/server";
-import Complaints from "@/page";
+import { getAuthenticatedProfile, requireAdmin } from "@/lib/server-auth";
+import { runAction, UserError } from "@/lib/action-result";
+import { oneOf, requireUuid, text } from "@/lib/validation";
+import { readPhoto, REQUEST_STATUSES, selectRequests } from "@/lib/request-queries";
+import { maintenanceOrComplaints, roomAssignments, rooms } from "@/supabase/migrations/schema";
 
-export async function POST(request: Request) {
-    try {
-        const body = await request.json();
+// Complaints (noise, parties, problems with flatmates or the property).
+// Stored in MAINTENANCE_OR_COMPLAINTS with type "complaint". A complaint is
+// private between the tenant who filed it and the housing office.
 
-        const title = body.title;
-        const location = body.location;
-        const description = body.description;
-        const photo = body.photo;
+const TYPE = "complaint";
 
-        if (
-            typeof title !== "string" ||
-            typeof location !== "string" ||
-            typeof description !== "string" ||
-            typeof photo !== "string" ||
-            !title.trim() ||
-            !location.trim() ||
-            !description.trim() ||
-            !photo.trim()
-        ) {
-            return NextResponse.json(
-                { message: "Please provide a title, location, and description"},
-                { status: 400 }
-            );
+async function requireTenant(houseId: string) {
+  requireUuid(houseId, "house");
+  const profile = await getAuthenticatedProfile();
+  if (profile.role !== "tenant") throw new UserError("Only tenants can file complaints.");
+  const [tenancy] = await db
+    .select({ roomId: rooms.id })
+    .from(roomAssignments)
+    .innerJoin(rooms, eq(rooms.id, roomAssignments.roomId))
+    .where(
+      and(
+        eq(roomAssignments.studentId, profile.id),
+        eq(rooms.houseId, houseId),
+        sql`${roomAssignments.startDate} <= CURRENT_DATE AND (${roomAssignments.endDate} IS NULL OR ${roomAssignments.endDate} >= CURRENT_DATE)`,
+      ),
+    )
+    .limit(1);
+  if (!tenancy) throw new UserError("You do not live in this accommodation.");
+  return profile;
+}
 
-            return NextResponse.json(
-            { message: "Complaint saved successfully" },
-            { status: 201 }
-            );
+/** The complaints the signed-in tenant filed for this house. */
+export async function getMyComplaints(houseId: string) {
+  return runAction(async () => {
+    const profile = await requireTenant(houseId);
+    return selectRequests(
+      and(
+        eq(maintenanceOrComplaints.type, TYPE),
+        eq(maintenanceOrComplaints.houseId, houseId),
+        eq(maintenanceOrComplaints.submittedBy, profile.id),
+      ),
+      profile.id,
+    );
+  });
+}
 
-        } catch (error) {
-            console.error(error);
+/** FormData fields: title, location, description, photo (optional image file). */
+export async function createComplaint(houseId: string, form: FormData) {
+  return runAction(async () => {
+    const profile = await requireTenant(houseId);
+    const photo = await readPhoto(form);
+    await db.insert(maintenanceOrComplaints).values({
+      houseId,
+      title: text(form.get("title"), "Title", 150),
+      location: text(form.get("location"), "Location", 150),
+      description: text(form.get("description"), "Description", 4000),
+      photo,
+      status: "Submitted",
+      type: TYPE,
+      submittedBy: profile.id,
+      updatedAt: new Date().toISOString(),
+    });
+    return null;
+  });
+}
 
-            return NextResponse.json(
-                { message: "Something went wrong. Please try again later!"},
-                { status: 500 }
-            );
-        }
+/** All complaints, across every accommodation, for the landlord. */
+export async function getAllComplaints(adminId: string) {
+  return runAction(async () => {
+    await requireAdmin(adminId);
+    return selectRequests(eq(maintenanceOrComplaints.type, TYPE));
+  });
+}
 
-            await db.insert(maintenanceOrComplaints).values({ //this has to be placed after the validation, as if the validation fails, the function runs an error before reaching an insert. But if it succeeds, the if block gets skipped entirely
-                title: title.trim(),
-                location: location.trim(),
-                description: description.trim(),
-                photo: photo.trim()
-            });
-    }
+export async function updateComplaint(adminId: string, complaintId: string, input: { status: string; response: string }) {
+  return runAction(async () => {
+    await requireAdmin(adminId);
+    requireUuid(complaintId, "complaint");
+    const status = oneOf(input.status, REQUEST_STATUSES, "status");
+    const now = new Date().toISOString();
+    const updated = await db
+      .update(maintenanceOrComplaints)
+      .set({
+        status,
+        response: text(input.response, "Response", 2000, { optional: true }),
+        updatedAt: now,
+        resolvedAt: status === "Resolved" ? now : null,
+      })
+      .where(and(eq(maintenanceOrComplaints.id, complaintId), eq(maintenanceOrComplaints.type, TYPE)))
+      .returning({ id: maintenanceOrComplaints.id });
+    if (updated.length === 0) throw new UserError("This complaint no longer exists.");
+    return null;
+  });
+}
 
-
+export async function deleteComplaint(adminId: string, complaintId: string) {
+  return runAction(async () => {
+    await requireAdmin(adminId);
+    requireUuid(complaintId, "complaint");
+    const deleted = await db
+      .delete(maintenanceOrComplaints)
+      .where(and(eq(maintenanceOrComplaints.id, complaintId), eq(maintenanceOrComplaints.type, TYPE)))
+      .returning({ id: maintenanceOrComplaints.id });
+    if (deleted.length === 0) throw new UserError("This complaint no longer exists.");
+    return null;
+  });
 }
