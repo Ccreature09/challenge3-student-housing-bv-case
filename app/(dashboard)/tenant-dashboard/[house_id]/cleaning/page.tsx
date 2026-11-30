@@ -8,7 +8,7 @@ import { completeCleaningTask, getTenantCleaning } from "@/app/actions/tenant";
 import { CleaningTaskTable } from "@/components/cleaning-task-table";
 import { Modal } from "@/components/admin/modal";
 import { useActionData } from "@/components/admin/use-action";
-import { formatShortDate, parseISODate } from "@/lib/cleaning-data";
+import { formatShortDate, parseISODate } from "@/lib/dates";
 
 type Task = Extract<Awaited<ReturnType<typeof getTenantCleaning>>, { ok: true }>["data"]["tasks"][number];
 
