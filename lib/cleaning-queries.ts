@@ -2,7 +2,13 @@ import "server-only";
 
 import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { cleaningAreas, cleaningTasks, roomAssignments, rooms, users } from "@/supabase/migrations/schema";
+import {
+  cleaningAreas,
+  cleaningTasks,
+  roomAssignments,
+  rooms,
+  users,
+} from "@/supabase/migrations/schema";
 
 export type CleaningStatus = "open" | "overdue" | "done";
 
@@ -15,7 +21,6 @@ export type CleaningTaskRow = {
   floor: number;
   roomId: string;
   roomNumber: number;
-  /** Tenant(s) living in the assigned room today. */
   assignee: string | null;
   dueDate: string;
   status: CleaningStatus;
@@ -24,7 +29,9 @@ export type CleaningTaskRow = {
 };
 
 /** All cleaning tasks of a house's shared spaces, soonest first. Open tasks past their due date are "overdue". */
-export async function selectHouseCleaningTasks(houseId: string): Promise<CleaningTaskRow[]> {
+export async function selectHouseCleaningTasks(
+  houseId: string,
+): Promise<CleaningTaskRow[]> {
   const rows = await db
     .select({
       id: cleaningTasks.id,
