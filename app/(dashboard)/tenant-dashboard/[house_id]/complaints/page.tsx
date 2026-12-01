@@ -11,3 +11,5 @@ export default async function ComplaintsPage({
 
     return <ViewComplaints houseId={house_id} />;
 }
+
+// the above allows for the house_id to not be hardcoded within the code.
