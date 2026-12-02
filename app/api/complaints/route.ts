@@ -3,6 +3,7 @@ import { maintenanceOrComplaints } from "@/supabase/migrations/schema";
 import { NextResponse } from "next/server";
 import { eq, and, isNull } from "drizzle-orm";
 import { getAuthenticatedProfile } from "@/lib/server-auth";
+import { boolean } from "drizzle-orm/pg-core";
 
 export async function POST(request: Request) {
     try {
@@ -11,6 +12,7 @@ export async function POST(request: Request) {
         const location = formData.get("location");
         const description = formData.get("description");
         const photo = formData.get("photo"); //allows photo to be null when the value on the left is undefined/null (optional field). || is a null/undefined operator
+        const profile = await getAuthenticatedProfile();
 
 
         if (
@@ -46,11 +48,13 @@ export async function POST(request: Request) {
         photoBuffer = Buffer.from(arrayBuffer);
         
         }
-            await db.insert(maintenanceOrComplaints).values({ //this has to be placed after the validation, as if the validation fails, the function runs an error before reaching an insert. But if it succeeds, the if block gets skipped entirely
+            await db.insert(maintenanceOrComplaints).values({
                 title: title.trim(),
                 location: location.trim(),
                 description: description.trim(),
-                photo: photoBuffer
+                photo: photoBuffer,
+                submittedBy: profile.id,
+                type: "complaint"
             });
 
             return NextResponse.json(
@@ -72,7 +76,14 @@ export async function POST(request: Request) {
 export async function GET() {
     try {
         const profile = await getAuthenticatedProfile();
-        console.log("AUTHENTICATED USER ID:", profile.id);
+
+        if (profile.role !== "tenant" && profile.role !== "admin") {
+            return NextResponse.json(
+                { message: "You are not authorised to access complaints." },
+                { status: 403 }
+            );
+        }
+
         const complaints = await db
             .select({
                 id: maintenanceOrComplaints.id,
@@ -85,7 +96,18 @@ export async function GET() {
                 response: maintenanceOrComplaints.response,
             })
             .from(maintenanceOrComplaints)
-            .where(isNull(maintenanceOrComplaints.type));
+            .where(
+                profile.role === "admin"
+                    ? and(
+                        eq(maintenanceOrComplaints.type, "complaint"),
+                        eq(maintenanceOrComplaints.isArchived, false)
+                    )
+                    : and(
+                        eq(maintenanceOrComplaints.type, "complaint"),
+                        eq(maintenanceOrComplaints.submittedBy, profile.id),
+                        eq(maintenanceOrComplaints.isArchived, false)
+                    )
+            );
 
         return NextResponse.json(
             { complaints },
@@ -173,6 +195,16 @@ export async function PATCH(request: Request) {
     
 export async function DELETE(request: Request) {
     try {
+        const profile = await getAuthenticatedProfile();
+
+        // Only admins can archive complaints
+        if (profile.role !== "admin") {
+            return NextResponse.json(
+                { message: "You are not authorised to archive complaints." },
+                { status: 403 }
+            );
+        }
+
         const body = await request.json();
         const { id } = body;
 
@@ -183,15 +215,24 @@ export async function DELETE(request: Request) {
             );
         }
 
-        const deletedComplaint = await db 
-            .delete(maintenanceOrComplaints)
-            .from(maintenanceOrComplaints)
-            .where(isNull(maintenanceOrComplaints.type))
+        const archivedComplaint = await db
+            .update(maintenanceOrComplaints)
+            .set({
+                isArchived: true,
+                updatedAt: new Date().toISOString(),
+            })
+            .where(
+                and(
+                    eq(maintenanceOrComplaints.id, id),
+                    eq(maintenanceOrComplaints.type, "complaint"),
+                    eq(maintenanceOrComplaints.isArchived, false)
+                )
+            )
             .returning({
                 id: maintenanceOrComplaints.id,
             });
 
-        if (deletedComplaint.length === 0) {
+        if (archivedComplaint.length === 0) {
             return NextResponse.json(
                 { message: "Complaint not found." },
                 { status: 404 }
@@ -199,7 +240,7 @@ export async function DELETE(request: Request) {
         }
 
         return NextResponse.json(
-            { message: "Complaint deleted successfully!" },
+            { message: "Complaint archived successfully!" },
             { status: 200 }
         );
 
@@ -207,7 +248,7 @@ export async function DELETE(request: Request) {
         console.error(error);
 
         return NextResponse.json(
-            { message: "Could not delete complaint." },
+            { message: "Could not archive complaint." },
             { status: 500 }
         );
     }
