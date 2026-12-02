@@ -1,8 +1,8 @@
 import { db } from "@/db";
-import {
-  maintenanceOrComplaints
-} from "@/supabase/migrations/schema";
+import { maintenanceOrComplaints } from "@/supabase/migrations/schema";
 import { NextResponse } from "next/server";
+import { eq, and, isNull } from "drizzle-orm";
+import { getAuthenticatedProfile } from "@/lib/server-auth";
 
 export async function POST(request: Request) {
     try {
@@ -10,7 +10,8 @@ export async function POST(request: Request) {
         const title = formData.get("title");
         const location = formData.get("location");
         const description = formData.get("description");
-        const photo = formData.get("photo");; //allows photo to be null when the value on the left is undefined/null (optional field). || is a null/undefined operator
+        const photo = formData.get("photo"); //allows photo to be null when the value on the left is undefined/null (optional field). || is a null/undefined operator
+
 
         if (
             typeof title !== "string" || //checks whether input is a string
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
             !title.trim() || //checks whether input is empty
             !location.trim() ||
             !description.trim()
-        ) 
+        )
             
             {
             return NextResponse.json(
@@ -70,23 +71,28 @@ export async function POST(request: Request) {
 
 export async function GET() {
     try {
+        const profile = await getAuthenticatedProfile();
+        console.log("AUTHENTICATED USER ID:", profile.id);
         const complaints = await db
+            .select({
+                id: maintenanceOrComplaints.id,
+                title: maintenanceOrComplaints.title,
+                location: maintenanceOrComplaints.location,
+                description: maintenanceOrComplaints.description,
+                photo: maintenanceOrComplaints.photo,
+                createdAt: maintenanceOrComplaints.createdAt,
+                status: maintenanceOrComplaints.status,
+                response: maintenanceOrComplaints.response,
+            })
+            .from(maintenanceOrComplaints)
+            .where(isNull(maintenanceOrComplaints.type));
 
-        .select({
-            title: maintenanceOrComplaints.title,
-            location: maintenanceOrComplaints.location,
-            description: maintenanceOrComplaints.description,
-            photo: maintenanceOrComplaints.photo,
-            createdAt: maintenanceOrComplaints.createdAt,
-            status: maintenanceOrComplaints.status,
-        })
-        .from(maintenanceOrComplaints)
+        return NextResponse.json(
+            { complaints },
+            { status: 200 }
+        );
 
-            return NextResponse.json(
-                { complaints },
-                { status: 200 } //200 is a HTTP status code. It means that the server has successfully processed the request.
-            );
-    } catch ( error ) {
+    } catch (error) {
         console.error(error);
 
         return NextResponse.json(
@@ -94,5 +100,115 @@ export async function GET() {
             { status: 500 }
         );
     }
+}
+
+export async function PATCH(request: Request) {
+    try {
+        const body = await request.json(); // retrieves info sent from frontend (request body), and parses it into a JS object.
+
+        const { id, status, response } = body;
+
+        // Validate the information
+        if (
+            typeof id !== "string" ||
+            !id.trim() ||
+            !["open", "in progress", "resolved"].includes(status) ||
+            typeof response !== "string"
+        ) {
+            return NextResponse.json(
+                { message: "Invalid complaint information." },
+                { status: 400 }
+            );
+        }
+
+        // Update the complaint
+        const updatedComplaint = await db
+            .update(maintenanceOrComplaints)
+            .set({
+                status: status,
+                response: response.trim(),
+                updatedAt: new Date().toISOString(),
+            })
+            .where(
+                and(
+                    eq(maintenanceOrComplaints.id, id),
+                    isNull(maintenanceOrComplaints.type) // Ensures that only complaints (not maintenance requests) are updated   
+                )
+            )
+            .returning({
+                id: maintenanceOrComplaints.id,
+                title: maintenanceOrComplaints.title,
+                location: maintenanceOrComplaints.location,
+                description: maintenanceOrComplaints.description,
+                photo: maintenanceOrComplaints.photo,
+                createdAt: maintenanceOrComplaints.createdAt,
+                status: maintenanceOrComplaints.status,
+                response: maintenanceOrComplaints.response,
+            });
+
+        if (updatedComplaint.length === 0) {
+            return NextResponse.json(
+                { message: "Complaint not found." },
+                { status: 404 }
+            );
+        }
+
+        return NextResponse.json(
+            {
+                message: "Complaint updated successfully!",
+                complaint: updatedComplaint[0],
+            },
+            { status: 200 }
+        );
+
+    } catch (error) {
+        console.error(error);
+
+        return NextResponse.json(
+            { message: "Could not update complaint." },
+            { status: 500 }
+        );
+    }
+}
     
+export async function DELETE(request: Request) {
+    try {
+        const body = await request.json();
+        const { id } = body;
+
+        if (typeof id !== "string" || !id.trim()) {
+            return NextResponse.json(
+                { message: "A valid complaint ID is required." },
+                { status: 400 }
+            );
+        }
+
+        const deletedComplaint = await db 
+            .delete(maintenanceOrComplaints)
+            .from(maintenanceOrComplaints)
+            .where(isNull(maintenanceOrComplaints.type))
+            .returning({
+                id: maintenanceOrComplaints.id,
+            });
+
+        if (deletedComplaint.length === 0) {
+            return NextResponse.json(
+                { message: "Complaint not found." },
+                { status: 404 }
+            );
+        }
+
+        return NextResponse.json(
+            { message: "Complaint deleted successfully!" },
+            { status: 200 }
+        );
+
+    } catch (error) {
+        console.error(error);
+
+        return NextResponse.json(
+            { message: "Could not delete complaint." },
+            { status: 500 }
+        );
+    }
 }

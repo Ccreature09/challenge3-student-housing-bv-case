@@ -2,6 +2,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Link } from "lucide-react";
 import { useState } from "react";
 
 export default function CreateComplaints() {
