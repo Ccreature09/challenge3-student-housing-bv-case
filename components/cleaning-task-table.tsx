@@ -2,9 +2,9 @@
 
 import type { CleaningStatus, CleaningTaskRow } from "@/app/actions/cleaning";
 import { DataTable, type Column } from "@/components/admin/data-table";
-import { formatShortDate, parseISODate, toISODate } from "@/lib/cleaning-data";
+import { formatShortDate, parseISODate, toISODate } from "@/lib/dates";
 
-export const cleaningStatusStyle: Record<CleaningStatus, { label: string; className: string }> = {
+const cleaningStatusStyle: Record<CleaningStatus, { label: string; className: string }> = {
   open: { label: "Open", className: "bg-sky-100 text-primary" },
   overdue: { label: "Overdue", className: "bg-orange-100 text-orange-800" },
   done: { label: "Done", className: "bg-green-100 text-green-800" },

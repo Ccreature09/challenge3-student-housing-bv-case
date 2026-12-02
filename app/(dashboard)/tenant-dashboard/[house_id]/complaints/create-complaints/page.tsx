@@ -1,94 +1,179 @@
-"use client"; // allows for use of event handlers
 
-import { Suspense, useState } from "react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
-import { createComplaint } from "@/app/actions/complaints";
+"use client";
+
 import { Button } from "@/components/ui/button";
+import { Link } from "lucide-react";
+import { useState } from "react";
 
-const fieldClass =
-  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm leading-tight text-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 focus:outline-none";
+export default function CreateComplaints() {
+    const [title, setTitle] = useState("");
+    const [location, setLocation] = useState("");
+    const [description, setDescription] = useState("");
 
-/** Ele's complaint form: title, location, description and an optional photo, saved to the database. */
-function CreateComplaints() {
-  const houseId = useParams<{ house_id: string }>().house_id;
-  const router = useRouter();
-  const listUrl = `/tenant-dashboard/${houseId}/complaints`;
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+    async function formSubmit(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
 
-  async function formSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); // stops the page from refreshing on submit
-    setSubmitting(true);
-    setError("");
-    // FormData carries the text fields and the photo file to the server action.
-    const result = await createComplaint(houseId, new FormData(event.currentTarget));
-    setSubmitting(false);
-    if (!result.ok) return setError(result.error);
-    router.push(listUrl);
-  }
+        const form = event.currentTarget;
+        const formData = new FormData(form);
 
-  return (
-    <main className="flex-1 px-8 py-6">
-      <div className="mb-6 flex items-center gap-3">
-        <Link href={listUrl} aria-label="Back to my complaints" className="rounded-lg p-2 text-primary hover:bg-accent">
-          <ChevronLeft className="size-5" />
-        </Link>
-        <h1 className="text-2xl font-bold text-primary">Create Complaint</h1>
-      </div>
+        try {
+            const response = await fetch("/api/complaints", {
+                method: "POST",
+                body: formData,
+            });
 
-      <form onSubmit={formSubmit} className="max-w-xl space-y-5 rounded-2xl border border-border bg-card p-8 shadow-sm">
-        {error && (
-          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
-        )}
+            const responseText = await response.text();
 
-        <label className="block text-sm font-semibold">
-          Title
-          <input name="title" type="text" required maxLength={150} placeholder="Enter a Complaint title" className={`${fieldClass} mt-2`} />
-        </label>
+            console.log("Response status:", response.status);
+            console.log("Response content:", responseText);
 
-        <label className="block text-sm font-semibold">
-          Location
-          <input name="location" type="text" required maxLength={150} placeholder="Enter the Building and Building Number" className={`${fieldClass} mt-2`} />
-        </label>
+            let data;
 
-        <label className="block text-sm font-semibold">
-          Description
-          <textarea name="description" required rows={5} maxLength={4000} placeholder="Describe your Complaint" className={`${fieldClass} mt-2`} />
-        </label>
+            try {
+                data = JSON.parse(responseText);
+            } catch {
+                throw new Error("The server did not return valid JSON.");
+            }
 
-        <div className="space-y-2">
-          <label htmlFor="imageUpload" className="block text-sm font-semibold">Photo (optional)</label>
-          <div className="flex items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/photo.webp" alt="" className="size-16" />
-            {/* A file input cannot be controlled by React state; the file is read from FormData on submit. */}
-            <input
-              id="imageUpload"
-              name="photo"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className="text-sm file:mr-3 file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">JPEG, PNG, WebP or GIF, up to 5 MB.</p>
-        </div>
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to submit!");
+            }
 
-        <div className="flex justify-end">
-          <Button type="submit" disabled={submitting} className="h-11 rounded-xl px-6">
-            {submitting ? "Submitting…" : "Submit Complaint"}
-          </Button>
-        </div>
-      </form>
-    </main>
-  );
-}
+            alert(data.message);
 
-export default function CreateComplaintsPage() {
-  return (
-    <Suspense fallback={null}>
-      <CreateComplaints />
-    </Suspense>
-  );
+            // Reset the form after successful submission
+            form.reset();
+            setTitle("");
+            setLocation("");
+            setDescription("");
+
+        } catch (error) {
+            console.error(error);
+            alert("Could not submit your complaint.");
+        }
+    }
+
+    return (
+        <main className="w-full px-4 py-8">
+
+            <h1 className="text-center text-2xl font-bold mb-8">
+                Create Complaint
+            </h1>
+
+            <div className="w-full max-w-2xl mx-auto">
+
+                <form
+                    onSubmit={formSubmit}
+                    className="bg-white shadow-md rounded-lg px-8 py-8 w-full"
+                >
+
+                    {/* Title */}
+                    <div className="mb-6">
+
+                        <label
+                            htmlFor="title"
+                            className="block text-gray-700 text-sm font-bold mb-2"
+                        >
+                            Title
+                        </label>
+
+                        <input
+                            id="title"
+                            name="title"
+                            type="text"
+                            value={title}
+                            onChange={(event) => setTitle(event.target.value)}
+                            placeholder="Enter a complaint title"
+                            className="border border-gray-300 rounded-md w-full py-3 px-4 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            required
+                        />
+
+                    </div>
+
+                    {/* Location */}
+                    <div className="mb-6">
+
+                        <label
+                            htmlFor="location"
+                            className="block text-gray-700 text-sm font-bold mb-2"
+                        >
+                            Location
+                        </label>
+
+                        <input
+                            id="location"
+                            name="location"
+                            type="text"
+                            value={location}
+                            onChange={(event) => setLocation(event.target.value)}
+                            placeholder="Enter the building and room number"
+                            className="border border-gray-300 rounded-md w-full py-3 px-4 text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            required
+                        />
+
+                    </div>
+
+                    {/* Description */}
+                    <div className="mb-6">
+
+                        <label
+                            htmlFor="description"
+                            className="block text-gray-700 text-sm font-bold mb-2"
+                        >
+                            Description
+                        </label>
+
+                        <textarea
+                            id="description"
+                            name="description"
+                            value={description}
+                            onChange={(event) => setDescription(event.target.value)}
+                            placeholder="Describe your complaint in detail"
+                            className="border border-gray-300 rounded-md w-full py-3 px-4 text-gray-700 min-h-32 resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            required
+                        />
+
+                    </div>
+
+                    {/* Photo */}
+                    <div className="mb-8">
+
+                        <label
+                            htmlFor="photo"
+                            className="block text-gray-700 text-sm font-bold mb-2"
+                        >
+                            Photo (optional)
+                        </label>
+
+                        <img
+                            src="/images/photo.webp"
+                            alt="Camera image"
+                            className="w-16 h-16 mb-3"
+                        />
+
+                        <input
+                            id="photo"
+                            name="photo"
+                            type="file"
+                            accept="image/*"
+                            className="border border-gray-300 rounded-md w-full p-3 text-gray-700"
+                        />
+
+                    </div>
+
+                    {/* Submit */}
+                    <div className="flex justify-end">
+
+                        <Button type="submit">
+                            Submit Complaint
+                        </Button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </main>
+    );
 }

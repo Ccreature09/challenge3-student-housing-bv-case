@@ -139,7 +139,7 @@ export const roomAssignments = pgTable("ROOM_ASSIGNMENTS", {
 	check("contracts_dates_valid", sql`(end_date IS NULL) OR (end_date >= start_date)`),
 ]);
 
-export const cleaningAreas = pgTable("cleaning_areas", {
+export const cleaningAreas = pgTable("CLEANING_AREAS", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	houseId: uuid("house_id").notNull(),
 	name: varchar({ length: 100 }).notNull(),
@@ -155,7 +155,7 @@ export const cleaningAreas = pgTable("cleaning_areas", {
 	unique("cleaning_areas_house_name_floor_key").on(table.houseId, table.name, table.floor),
 ]);
 
-export const cleaningTasks = pgTable("cleaning_tasks", {
+export const cleaningTasks = pgTable("CLEANING_TASKS", {
 	id: uuid().defaultRandom().primaryKey().notNull(),
 	areaId: uuid("area_id").notNull(),
 	assignedRoomId: uuid("assigned_room_id").notNull(),

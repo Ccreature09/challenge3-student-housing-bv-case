@@ -17,8 +17,16 @@ function AdminHome() {
   return (
     <main className="flex-1 p-8">
       <header className="mb-10 text-center">
-        <img src="/images/lightlogo.png" alt="Student Housing logo" width={400} height={300} className="mx-auto" />
-        <p className="text-3xl font-medium text-gray-700">Student Housing Management Platform</p>
+        <img
+          src="/images/lightlogo.png"
+          alt="Student Housing logo"
+          width={400}
+          height={300}
+          className="mx-auto"
+        />
+        <p className="text-3xl font-medium text-gray-700">
+          Student Housing Management Platform
+        </p>
       </header>
 
       <div className="flex flex-wrap justify-center gap-6">
@@ -45,13 +53,27 @@ function AdminHome() {
         description="Fill in the first row and press + to add an accommodation. Click a row to open it."
         size="xl"
       >
-        {open && <AccommodationsTable adminId={adminId} base={base} onNavigate={() => setOpen(false)} />}
+        {open && (
+          <AccommodationsTable
+            adminId={adminId}
+            base={base}
+            onNavigate={() => setOpen(false)}
+          />
+        )}
       </Modal>
     </main>
   );
 }
 
-function AccommodationsTable({ adminId, base, onNavigate }: { adminId: string; base: string; onNavigate: () => void }) {
+function AccommodationsTable({
+  adminId,
+  base,
+  onNavigate,
+}: {
+  adminId: string;
+  base: string;
+  onNavigate: () => void;
+}) {
   const router = useRouter();
   const load = useCallback(() => listHouses(adminId), [adminId]);
   const { data, error, loading, reload } = useActionData(load);
@@ -60,7 +82,9 @@ function AccommodationsTable({ adminId, base, onNavigate }: { adminId: string; b
     {
       key: "street",
       header: "Street",
-      render: (row) => <span className="font-medium text-foreground">{row.street}</span>,
+      render: (row) => (
+        <span className="font-medium text-foreground">{row.street}</span>
+      ),
       sortValue: (row) => row.street,
       create: { name: "street", label: "Street", required: true },
     },
@@ -69,7 +93,12 @@ function AccommodationsTable({ adminId, base, onNavigate }: { adminId: string; b
       header: "Number",
       render: (row) => row.houseNumber,
       sortValue: (row) => row.houseNumber,
-      create: { name: "houseNumber", label: "House number", placeholder: "12A", required: true },
+      create: {
+        name: "houseNumber",
+        label: "House number",
+        placeholder: "12A",
+        required: true,
+      },
       className: "w-28",
     },
     {
@@ -77,7 +106,12 @@ function AccommodationsTable({ adminId, base, onNavigate }: { adminId: string; b
       header: "Postal code",
       render: (row) => row.postalCode,
       sortValue: (row) => row.postalCode,
-      create: { name: "postalCode", label: "Postal code", placeholder: "5611 AB", required: true },
+      create: {
+        name: "postalCode",
+        label: "Postal code",
+        placeholder: "5611 AB",
+        required: true,
+      },
       className: "w-32",
     },
     {
@@ -97,25 +131,43 @@ function AccommodationsTable({ adminId, base, onNavigate }: { adminId: string; b
     {
       key: "occupancy",
       header: "Occupied",
-      render: (row) => (row.roomCount === 0 ? "—" : `${row.occupiedCount} / ${row.roomCount}`),
-      sortValue: (row) => (row.roomCount === 0 ? -1 : row.occupiedCount / row.roomCount),
+      render: (row) =>
+        row.roomCount === 0 ? "—" : `${row.occupiedCount} / ${row.roomCount}`,
+      sortValue: (row) =>
+        row.roomCount === 0 ? -1 : row.occupiedCount / row.roomCount,
       className: "w-28",
     },
   ];
 
-  const cities = [...new Set((data ?? []).map((row) => row.city).filter(Boolean))].sort();
+  const cities = [
+    ...new Set((data ?? []).map((row) => row.city).filter(Boolean)),
+  ].sort();
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading accommodations…</p>;
-  if (!data) return <p role="alert" className="text-sm text-red-700">{error}</p>;
+  if (loading)
+    return (
+      <p className="text-sm text-muted-foreground">Loading accommodations…</p>
+    );
+  if (!data)
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {error}
+      </p>
+    );
 
   return (
     <>
-      {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
       <DataTable
         rows={data}
         rowKey={(row) => row.id}
         columns={columns}
-        searchText={(row) => `${row.street} ${row.houseNumber} ${row.postalCode} ${row.city}`}
+        searchText={(row) =>
+          `${row.street} ${row.houseNumber} ${row.postalCode} ${row.city}`
+        }
         searchPlaceholder="Search by street, number, postal code or city"
         filters={[
           {

@@ -10,36 +10,21 @@ import {
   getHouseCleaningData,
 } from "@/app/actions/cleaning";
 import { CleaningTaskTable } from "@/components/cleaning-task-table";
-import { formatShortDate, parseISODate, toISODate } from "@/lib/cleaning-data";
+import { formatShortDate, parseISODate, toISODate } from "@/lib/dates";
+import {
+  ASSIGNMENTS_PER_SCHEDULE,
+  scheduleDueDates,
+  type Repeat,
+} from "@/lib/cleaning-schedule";
 
 type HouseData = Extract<
   Awaited<ReturnType<typeof getHouseCleaningData>>,
   { ok: true }
 >["data"];
-type Repeat = "none" | "weekly" | "biweekly" | "monthly";
 
 const fieldClass =
   "h-11 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40";
 const labelClass = "mb-2 block text-sm font-semibold text-foreground";
-const PREVIEW_COUNT = 4;
-
-function addRepeat(date: Date, repeat: Repeat, times: number) {
-  const result = new Date(date);
-  if (repeat === "weekly") result.setDate(result.getDate() + 7 * times);
-  if (repeat === "biweekly") result.setDate(result.getDate() + 14 * times);
-  if (repeat === "monthly") {
-    const day = result.getDate();
-    result.setDate(1);
-    result.setMonth(result.getMonth() + times);
-    result.setDate(
-      Math.min(
-        day,
-        new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate(),
-      ),
-    );
-  }
-  return result;
-}
 
 function NewCleaningTaskForm() {
   const params = useParams<{ "admin-id": string; "house-id": string }>();
@@ -87,10 +72,8 @@ function NewCleaningTaskForm() {
   const roomsInHouse = useMemo(() => data?.rooms ?? [], [data?.rooms]);
   const preview = useMemo(() => {
     if (!firstDue || roomsInHouse.length === 0) return [];
-    const start = parseISODate(firstDue);
-    const count = repeat === "none" ? 1 : PREVIEW_COUNT;
-    return Array.from({ length: count }, (_, occurrence) => ({
-      date: addRepeat(start, repeat, occurrence),
+    return scheduleDueDates(firstDue, repeat).map((dueDate, occurrence) => ({
+      date: parseISODate(dueDate),
       room:
         mode === "rotate"
           ? roomsInHouse[occurrence % roomsInHouse.length]?.label
@@ -146,13 +129,18 @@ function NewCleaningTaskForm() {
           <h2 className="text-2xl font-semibold text-foreground">
             Cleaning schedule
           </h2>
-          {data && <p className="text-sm text-muted-foreground">{data.houseName}</p>}
+          {data && (
+            <p className="text-sm text-muted-foreground">{data.houseName}</p>
+          )}
         </div>
       </div>
 
       {data && (
         <section aria-labelledby="schedule-heading" className="space-y-4 p-6">
-          <h3 id="schedule-heading" className="text-lg font-semibold text-foreground">
+          <h3
+            id="schedule-heading"
+            className="text-lg font-semibold text-foreground"
+          >
             Schedule
           </h3>
           <CleaningTaskTable
@@ -161,8 +149,17 @@ function NewCleaningTaskForm() {
               <button
                 type="button"
                 onClick={async () => {
-                  if (!window.confirm(`Delete "${task.title}" due ${formatShortDate(parseISODate(task.dueDate))}?`)) return;
-                  const result = await deleteCleaningTask(adminId, houseId, task.id);
+                  if (
+                    !window.confirm(
+                      `Delete "${task.title}" due ${formatShortDate(parseISODate(task.dueDate))}?`,
+                    )
+                  )
+                    return;
+                  const result = await deleteCleaningTask(
+                    adminId,
+                    houseId,
+                    task.id,
+                  );
                   if (!result.ok) setError(result.error);
                   await loadData();
                 }}
@@ -175,7 +172,9 @@ function NewCleaningTaskForm() {
         </section>
       )}
 
-      <h3 className="px-6 text-lg font-semibold text-foreground">Plan a new task</h3>
+      <h3 className="px-6 text-lg font-semibold text-foreground">
+        Plan a new task
+      </h3>
       <div className="flex flex-col gap-5 p-6 lg:flex-row lg:items-start">
         <form
           onSubmit={handleSubmit}
@@ -428,8 +427,8 @@ function NewCleaningTaskForm() {
             ))}
           </ul>
           <p className="mt-3 rounded-lg bg-accent px-4 py-3 text-xs text-accent-foreground">
-            Repeating schedules create the four assignments shown in this
-            preview.
+            Repeating schedules create the {ASSIGNMENTS_PER_SCHEDULE}{" "}
+            assignments shown in this preview.
           </p>
         </aside>
       </div>
