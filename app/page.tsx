@@ -13,7 +13,7 @@ import {
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-white text-slate-900">
+    <main className="min-h-screen bg-blue-100 text-slate-900">
 
       {/* NAVIGATION BAR */}
       <header className="border-b border-slate-100 bg-white">

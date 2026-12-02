@@ -11,7 +11,7 @@ import {
 
 export default function About() {
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-blue-100">
 
       {/* HERO SECTION */}
       <section className="bg-blue-950 px-6 py-20 text-white">

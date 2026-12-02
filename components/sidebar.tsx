@@ -281,7 +281,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     if (!supabase) return setAuthError("Supabase Auth is not configured.");
     const { error } = await supabase.auth.signOut();
     if (error) return setAuthError(error.message);
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
   }
 

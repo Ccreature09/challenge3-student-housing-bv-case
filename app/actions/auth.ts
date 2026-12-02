@@ -5,6 +5,9 @@ import { db } from "@/db";
 import { getAuthenticatedProfile } from "@/lib/server-auth";
 import { runAction, UserError } from "@/lib/action-result";
 import { roomAssignments, rooms } from "@/supabase/migrations/schema";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
 
 export async function getHousingDashboardPath() {
   return runAction(async () => {
@@ -52,4 +55,11 @@ export async function getMyProfile() {
       email: profile.email,
     };
   });
+}
+
+
+export async function signOut() {
+  const supabase = await createClient(); // whatever server client you already use in this file
+  await supabase.auth.signOut();
+  redirect("/login");
 }

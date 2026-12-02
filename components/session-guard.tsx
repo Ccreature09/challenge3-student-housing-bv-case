@@ -60,7 +60,7 @@ export function SessionGuard({ children }: { children: React.ReactNode }) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if (url && key) await createBrowserClient(url, key).auth.signOut();
-    router.replace("/login");
+    router.replace("/");
     router.refresh();
   }
 
