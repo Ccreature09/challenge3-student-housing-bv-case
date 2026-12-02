@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 // Server actions return this instead of throwing: Next.js hides the message of a
 // thrown error in production builds, so the user would only see a generic failure.
 export type ActionResult<T = null> =
@@ -41,11 +43,13 @@ export function errorMessage(error: unknown): string {
 
 // Errors whose message is safe and useful to show to the user.
 export class UserError extends Error {}
+export class AuthenticationRequiredError extends Error {}
 
 export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await fn() };
   } catch (error) {
+    if (error instanceof AuthenticationRequiredError) redirect("/login");
     return { ok: false, error: errorMessage(error) };
   }
 }

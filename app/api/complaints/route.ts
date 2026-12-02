@@ -3,6 +3,7 @@ import { maintenanceOrComplaints } from "@/supabase/migrations/schema";
 import { NextResponse } from "next/server";
 import { eq, and, isNull } from "drizzle-orm";
 import { getAuthenticatedProfile } from "@/lib/server-auth";
+import { AuthenticationRequiredError } from "@/lib/action-result";
 
 export async function POST(request: Request) {
     try {
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
         const profile = await getAuthenticatedProfile();
         console.log("AUTHENTICATED USER ID:", profile.id);
@@ -93,6 +94,9 @@ export async function GET() {
         );
 
     } catch (error) {
+        if (error instanceof AuthenticationRequiredError) {
+            return NextResponse.redirect(new URL("/login", request.url));
+        }
         console.error(error);
 
         return NextResponse.json(
