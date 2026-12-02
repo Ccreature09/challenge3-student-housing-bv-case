@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 
 const MIN_LENGTH = 8;
@@ -25,6 +26,7 @@ export function ChangePasswordForm({
   onDone: () => void;
   submitLabel?: string;
 }) {
+  const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -44,7 +46,11 @@ export function ChangePasswordForm({
       const supabase = browserClient();
       const { data: userData } = await supabase.auth.getUser();
       const email = userData.user?.email;
-      if (!email) throw new Error("Your session has expired. Please sign in again.");
+      if (!email) {
+        router.replace("/login");
+        router.refresh();
+        return;
+      }
       const check = await supabase.auth.signInWithPassword({ email, password: current });
       if (check.error) throw new Error("The current password is not correct.");
       const { error: updateError } = await supabase.auth.updateUser({

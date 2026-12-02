@@ -3,6 +3,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getAuthenticatedProfile } from "@/lib/server-auth";
 import { maintenanceOrComplaints, roomAssignments, rooms } from "@/supabase/migrations/schema";
+import { AuthenticationRequiredError } from "@/lib/action-result";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -57,6 +58,9 @@ export async function GET(
   try {
     profile = await getAuthenticatedProfile();
   } catch (error) {
+    if (error instanceof AuthenticationRequiredError) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
     return NextResponse.json(
       {
         error:

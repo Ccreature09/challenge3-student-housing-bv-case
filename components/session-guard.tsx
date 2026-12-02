@@ -23,7 +23,6 @@ export function SessionGuard({ children }: { children: React.ReactNode }) {
 
   const check = useCallback(async () => {
     const result = await getMyProfile();
-    // Not signed in at all: the pages already say "Please sign in first".
     setProfile(result.ok ? result.data : null);
   }, []);
 

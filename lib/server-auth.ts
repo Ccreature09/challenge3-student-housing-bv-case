@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/supabase/migrations/schema";
-import { UserError } from "@/lib/action-result";
+import { AuthenticationRequiredError, UserError } from "@/lib/action-result";
 
 export async function getAuthenticatedProfile() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,8 +33,7 @@ export async function getAuthenticatedProfile() {
   });
 
   const { data, error } = await supabase.auth.getUser();
-  if (error) throw new UserError("Your session has expired. Please sign in again.");
-  if (!data.user) throw new UserError("Please sign in first.");
+  if (error || !data.user) throw new AuthenticationRequiredError();
 
   const [profile] = await db
     .select()
