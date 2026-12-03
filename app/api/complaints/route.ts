@@ -3,6 +3,7 @@ import { maintenanceOrComplaints } from "@/supabase/migrations/schema";
 import { NextResponse } from "next/server";
 import { eq, and, isNull } from "drizzle-orm";
 import { getAuthenticatedProfile } from "@/lib/server-auth";
+import { boolean } from "drizzle-orm/pg-core";
 import { AuthenticationRequiredError } from "@/lib/action-result";
 
 export async function POST(request: Request) {
@@ -116,6 +117,7 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  //patch is a HTTP method used to partially update a resource on a server. In this case, it's used to update the status and comment to a complaint.
   try {
     const body = await request.json(); // retrieves info sent from frontend (request body), and parses it into a JS object.
 
@@ -145,7 +147,7 @@ export async function PATCH(request: Request) {
       .where(
         and(
           eq(maintenanceOrComplaints.id, id),
-          isNull(maintenanceOrComplaints.type), // Ensures that only complaints (not maintenance requests) are updated
+          eq(maintenanceOrComplaints.type, "complaint"), // Ensures that only complaints (not maintenance requests) are updated
         ),
       )
       .returning({
