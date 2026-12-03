@@ -161,7 +161,7 @@ function AccommodationLinks({
           <span>
             {house.street} {house.houseNumber}
           </span>
-          <ChevronRight className="ml-auto transition-transform group-data-[panel-open]/collapsible:rotate-90" />
+          <ChevronRight className="ml-auto transition-transform group-data-panel-open/collapsible:rotate-90" />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>
