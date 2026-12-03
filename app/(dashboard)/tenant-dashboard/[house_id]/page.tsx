@@ -33,7 +33,6 @@ function TenantHome() {
           </p>
         )}
       </div>
-
       {error && !home && (
         <p role="alert" className="m-8 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       )}

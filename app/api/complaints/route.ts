@@ -102,7 +102,15 @@ export async function GET(request: Request) {
             ),
       );
 
-    return NextResponse.json({ complaints }, { status: 200 });
+    return NextResponse.json({
+      complaints: complaints.map((complaint) => ({
+        ...complaint,
+        photo: complaint.photo
+          ? complaint.photo.toString("base64")
+          : null,
+      })),
+    }, { status: 200 });
+
   } catch (error) {
     if (error instanceof AuthenticationRequiredError) {
       return NextResponse.redirect(new URL("/login", request.url));
