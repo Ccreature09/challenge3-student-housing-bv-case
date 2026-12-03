@@ -1,9 +1,13 @@
-import { pgTable, foreignKey, timestamp, varchar, uuid, index, text, boolean, unique, check, integer, numeric, pgPolicy, date, pgEnum } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, timestamp, varchar, uuid, index, text, boolean, unique, check, integer, numeric, pgPolicy, date, pgEnum, customType } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const cleaningStatus = pgEnum("cleaning_status", ['open', 'done'])
 export const contractStatus = pgEnum("contract_status", ['pending', 'active', 'ended', 'cancelled'])
 export const userRole = pgEnum("user_role", ['tenant', 'staff', 'admin'])
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+	dataType: () => "bytea",
+})
 
 
 export const calendarEvents = pgTable("CALENDAR_EVENTS", {
@@ -33,8 +37,7 @@ export const maintenanceOrComplaints = pgTable("MAINTENANCE_OR_COMPLAINTS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	title: varchar(),
 	description: varchar(),
-	// TODO: failed to parse database type 'bytea'
-	photo: unknown("photo"),
+	photo: bytea("photo"),
 	status: varchar(),
 	type: varchar(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }),

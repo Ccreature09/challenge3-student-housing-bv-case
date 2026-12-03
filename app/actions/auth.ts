@@ -8,7 +8,6 @@ import { roomAssignments, rooms } from "@/supabase/migrations/schema";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-
 export async function getHousingDashboardPath() {
   return runAction(async () => {
     const profile = await getAuthenticatedProfile();
@@ -31,13 +30,15 @@ export async function getHousingDashboardPath() {
         .limit(1);
 
       if (!assignment) {
-        throw new UserError("You do not have a room yet. Ask the housing office to assign you one.");
+        throw new UserError(
+          "You do not have a room yet. Ask the housing office to assign you one.",
+        );
       }
-      return `/tenant-dashboard/${assignment.houseId}/home`;
+      return `/tenant-dashboard/${assignment.houseId}`;
     }
 
     if (profile.role === "admin") {
-      return `/admin-dashboard/${profile.id}/home`;
+      return `/admin-dashboard/${profile.id}`;
     }
 
     throw new UserError("Your account does not have access to a dashboard.");
@@ -56,7 +57,6 @@ export async function getMyProfile() {
     };
   });
 }
-
 
 export async function signOut() {
   const supabase = await createClient(); // whatever server client you already use in this file
