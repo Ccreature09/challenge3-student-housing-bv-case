@@ -128,11 +128,6 @@ export const users = pgTable("USERS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
-	foreignKey({
-			columns: [table.authUserId],
-			foreignColumns: [users.id],
-			name: "users_auth_user_id_fkey"
-		}).onDelete("set null"),
 	unique("users_auth_user_id_key").on(table.authUserId),
 	unique("users_email_key").on(table.email),
 	unique("users_phone_number_key").on(table.phoneNumber),
