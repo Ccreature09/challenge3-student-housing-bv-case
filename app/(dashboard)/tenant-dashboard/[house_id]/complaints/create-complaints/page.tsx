@@ -148,19 +148,27 @@ export default function CreateComplaints() {
                             Photo (optional)
                         </label>
 
+                        <label 
+                        htmlFor="photo" 
+                        className="flex flex-col items-center justify-center border border-gray-300 rounded-md w-full p-6 text-gray-700 cursor-pointer"
+                        >
                         <img
                             src="/images/photo.webp"
                             alt="Camera image"
                             className="w-16 h-16 mb-3"
                         />
+                        
+                        <span className="text-sm font-medium">Click to upload a photo</span>
 
                         <input
                             id="photo"
                             name="photo"
                             type="file"
                             accept="image/*"
-                            className="border border-gray-300 rounded-md w-full p-3 text-gray-700"
+                            className="hidden"
                         />
+                        </label>
+
 
                     </div>
 
