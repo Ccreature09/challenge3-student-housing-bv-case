@@ -10,29 +10,6 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 })
 
 
-export const calendarEvents = pgTable("CALENDAR_EVENTS", {
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	title: varchar(),
-	status: varchar(),
-	description: varchar(),
-	dueDate: timestamp("due_date", { withTimezone: true, mode: 'string' }),
-	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	assignedUserId: uuid("assigned_user_id").default(sql`auth.uid()`),
-	createdBy: uuid("created_by"),
-}, (table) => [
-	foreignKey({
-			columns: [table.assignedUserId],
-			foreignColumns: [users.id],
-			name: "CALENDAR_EVENTS_assigned_user_id_fkey"
-		}),
-	foreignKey({
-			columns: [table.createdBy],
-			foreignColumns: [users.id],
-			name: "CALENDAR_EVENTS_created_by_fkey"
-		}),
-]);
-
 export const maintenanceOrComplaints = pgTable("MAINTENANCE_OR_COMPLAINTS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	title: varchar(),
