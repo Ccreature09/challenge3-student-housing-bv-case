@@ -6,7 +6,11 @@ import { requireAdmin } from "@/lib/server-auth";
 import { runAction, UserError } from "@/lib/action-result";
 import { isoDate, oneOf, requireUuid } from "@/lib/validation";
 import { selectHouseCleaningTasks } from "@/lib/cleaning-queries";
-import { REPEATS, scheduleDueDates, type Repeat } from "@/lib/cleaning-schedule";
+import {
+  REPEATS,
+  scheduleDueDates,
+  type Repeat,
+} from "@/lib/cleaning-schedule";
 
 export type { CleaningTaskRow, CleaningStatus } from "@/lib/cleaning-queries";
 import {
@@ -21,7 +25,6 @@ function roomLabel(roomNumber: number) {
   return `Room ${String(roomNumber).padStart(3, "0")}`;
 }
 
-/** Rooms of the house that have a tenant today, ordered by room number. */
 async function occupiedRooms(houseId: string) {
   const rows = await db
     .select({ id: rooms.id, roomNumber: rooms.roomNumber })
@@ -46,17 +49,26 @@ export async function getHouseCleaningData(adminId: string, houseId: string) {
   return runAction(async () => {
     await requireAdmin(adminId);
     requireUuid(houseId, "house");
-    const [house] = await db.select().from(houses).where(eq(houses.id, houseId)).limit(1);
+    const [house] = await db
+      .select()
+      .from(houses)
+      .where(eq(houses.id, houseId))
+      .limit(1);
     if (!house) throw new UserError("This accommodation does not exist.");
 
     const areaRows = await db
-      .select({ id: cleaningAreas.id, name: cleaningAreas.name, floor: cleaningAreas.floor })
+      .select({
+        id: cleaningAreas.id,
+        name: cleaningAreas.name,
+        floor: cleaningAreas.floor,
+      })
       .from(cleaningAreas)
       .where(eq(cleaningAreas.houseId, houseId))
       .orderBy(asc(cleaningAreas.floor), asc(cleaningAreas.name));
 
     return {
-      houseName: `${house.street ?? ""} ${house.houseNumber}, ${house.city ?? ""}`.trim(),
+      houseName:
+        `${house.street ?? ""} ${house.houseNumber}, ${house.city ?? ""}`.trim(),
       areas: areaRows,
       rooms: (await occupiedRooms(houseId)).map((room) => ({
         id: room.id,
@@ -87,19 +99,32 @@ export async function createCleaningTasks(
   return runAction(async () => {
     const admin = await requireAdmin(adminId);
     requireUuid(houseId, "house");
-    if (typeof input.title !== "string" || !input.title.trim() || input.title.length > 150) {
+    if (
+      typeof input.title !== "string" ||
+      !input.title.trim() ||
+      input.title.length > 150
+    ) {
       throw new UserError("Enter a title of 1 to 150 characters.");
     }
-    if (typeof input.description !== "string" || input.description.length > 2000) {
+    if (
+      typeof input.description !== "string" ||
+      input.description.length > 2000
+    ) {
       throw new UserError("The description must be 2000 characters or fewer.");
     }
     const firstDue = isoDate(input.firstDue, "First due date");
     const repeat = oneOf(input.repeat, REPEATS, "repeat interval");
-    const mode = oneOf(input.mode, ["rotate", "fixed"] as const, "assignment mode");
+    const mode = oneOf(
+      input.mode,
+      ["rotate", "fixed"] as const,
+      "assignment mode",
+    );
 
     const roomIds = (await occupiedRooms(houseId)).map((room) => room.id);
     if (roomIds.length === 0) {
-      throw new UserError("There are no tenants with active room assignments in this house.");
+      throw new UserError(
+        "There are no tenants with active room assignments in this house.",
+      );
     }
 
     const newAreaName = input.newAreaName?.trim();
@@ -110,11 +135,16 @@ export async function createCleaningTasks(
         input.floor! < -10 ||
         input.floor! > 200
       ) {
-        throw new UserError("Enter a shared-space name (up to 100 characters) and a valid floor.");
+        throw new UserError(
+          "Enter a shared-space name (up to 100 characters) and a valid floor.",
+        );
       }
     }
     const assignedRoomId = mode === "fixed" ? input.fixedRoomId : undefined;
-    if (mode === "fixed" && (!assignedRoomId || !roomIds.includes(assignedRoomId))) {
+    if (
+      mode === "fixed" &&
+      (!assignedRoomId || !roomIds.includes(assignedRoomId))
+    ) {
       throw new UserError("Choose a room with an active tenant.");
     }
 
@@ -151,14 +181,20 @@ export async function createCleaningTasks(
       const [area] = await tx
         .select({ id: cleaningAreas.id })
         .from(cleaningAreas)
-        .where(and(eq(cleaningAreas.id, areaId), eq(cleaningAreas.houseId, houseId)))
+        .where(
+          and(eq(cleaningAreas.id, areaId), eq(cleaningAreas.houseId, houseId)),
+        )
         .limit(1);
-      if (!area) throw new UserError("The selected shared space does not belong to this house.");
+      if (!area)
+        throw new UserError(
+          "The selected shared space does not belong to this house.",
+        );
 
       await tx.insert(cleaningTasks).values(
         dueDates.map((dueDate, occurrence) => ({
           areaId: area.id,
-          assignedRoomId: assignedRoomId ?? roomIds[occurrence % roomIds.length],
+          assignedRoomId:
+            assignedRoomId ?? roomIds[occurrence % roomIds.length],
           title: input.title.trim(),
           description: input.description.trim() || null,
           dueDate,
@@ -171,7 +207,11 @@ export async function createCleaningTasks(
   });
 }
 
-export async function deleteCleaningTask(adminId: string, houseId: string, taskId: string) {
+export async function deleteCleaningTask(
+  adminId: string,
+  houseId: string,
+  taskId: string,
+) {
   return runAction(async () => {
     await requireAdmin(adminId);
     requireUuid(houseId, "house");
@@ -185,7 +225,8 @@ export async function deleteCleaningTask(adminId: string, houseId: string, taskI
         ),
       )
       .returning({ id: cleaningTasks.id });
-    if (deleted.length === 0) throw new UserError("This cleaning task no longer exists.");
+    if (deleted.length === 0)
+      throw new UserError("This cleaning task no longer exists.");
     return null;
   });
 }

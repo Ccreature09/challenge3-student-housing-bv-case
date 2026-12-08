@@ -214,9 +214,15 @@ export default function ViewComplaints({ houseId }: ViewComplaintsProps) {
                             </td>
 
                             <td className="border p-3">
-                                {complaint.photo
-                                    ? "Photo provided"
-                                    : "No photo provided"}
+                            {complaint.photo ? (
+                                <img
+                                src={`data:image/jpeg;base64,${complaint.photo}`}
+                                alt="Complaint"
+                                className="w-full max-w-md rounded-lg"
+                                />
+                            ) : (
+                                <p>No photo provided.</p>
+                            )}
                             </td>
 
                             <td className="border p-3">

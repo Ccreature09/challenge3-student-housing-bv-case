@@ -10,29 +10,6 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 })
 
 
-export const calendarEvents = pgTable("CALENDAR_EVENTS", {
-	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-	title: varchar(),
-	status: varchar(),
-	description: varchar(),
-	dueDate: timestamp("due_date", { withTimezone: true, mode: 'string' }),
-	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
-	id: uuid().defaultRandom().primaryKey().notNull(),
-	assignedUserId: uuid("assigned_user_id").default(sql`auth.uid()`),
-	createdBy: uuid("created_by"),
-}, (table) => [
-	foreignKey({
-			columns: [table.assignedUserId],
-			foreignColumns: [users.id],
-			name: "CALENDAR_EVENTS_assigned_user_id_fkey"
-		}),
-	foreignKey({
-			columns: [table.createdBy],
-			foreignColumns: [users.id],
-			name: "CALENDAR_EVENTS_created_by_fkey"
-		}),
-]);
-
 export const maintenanceOrComplaints = pgTable("MAINTENANCE_OR_COMPLAINTS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	title: varchar(),
@@ -128,11 +105,6 @@ export const users = pgTable("USERS", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	deletedAt: timestamp("deleted_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
-	foreignKey({
-			columns: [table.authUserId],
-			foreignColumns: [users.id],
-			name: "users_auth_user_id_fkey"
-		}).onDelete("set null"),
 	unique("users_auth_user_id_key").on(table.authUserId),
 	unique("users_email_key").on(table.email),
 	unique("users_phone_number_key").on(table.phoneNumber),

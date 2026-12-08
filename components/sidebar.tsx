@@ -38,7 +38,11 @@ import {
   SidebarMenuSubItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,7 +69,11 @@ function NavLinks({ items }: { items: NavLink[] }) {
   const pathname = usePathname();
   return items.map((item) => (
     <SidebarMenuItem key={item.url}>
-      <SidebarMenuButton tooltip={item.title} isActive={pathname === item.url} render={<Link href={item.url} />}>
+      <SidebarMenuButton
+        tooltip={item.title}
+        isActive={pathname === item.url}
+        render={<Link href={item.url} />}
+      >
         <item.icon />
         <span>{item.title}</span>
       </SidebarMenuButton>
@@ -74,16 +82,25 @@ function NavLinks({ items }: { items: NavLink[] }) {
 }
 
 /** Every accommodation, each folding open to its modules; the one being viewed starts open. */
-function AccommodationLinks({ adminId, currentHouseId }: { adminId: string; currentHouseId?: string }) {
+function AccommodationLinks({
+  adminId,
+  currentHouseId,
+}: {
+  adminId: string;
+  currentHouseId?: string;
+}) {
   const pathname = usePathname();
   const [houses, setHouses] = React.useState<HouseRow[] | null>(null);
   // The sidebar stays mounted between pages, so the house being viewed is
   // opened here rather than with defaultOpen (which only counts on mount).
-  const [expanded, setExpanded] = React.useState<Set<string>>(() => new Set(currentHouseId ? [currentHouseId] : []));
+  const [expanded, setExpanded] = React.useState<Set<string>>(
+    () => new Set(currentHouseId ? [currentHouseId] : []),
+  );
   const [shownHouseId, setShownHouseId] = React.useState(currentHouseId);
   if (currentHouseId !== shownHouseId) {
     setShownHouseId(currentHouseId);
-    if (currentHouseId && !expanded.has(currentHouseId)) setExpanded(new Set(expanded).add(currentHouseId));
+    if (currentHouseId && !expanded.has(currentHouseId))
+      setExpanded(new Set(expanded).add(currentHouseId));
   }
 
   React.useEffect(() => {
@@ -105,7 +122,11 @@ function AccommodationLinks({ adminId, currentHouseId }: { adminId: string; curr
     ));
   }
   if (houses.length === 0) {
-    return <p className="px-2 text-xs text-sidebar-foreground/70">No accommodations yet.</p>;
+    return (
+      <p className="px-2 text-xs text-sidebar-foreground/70">
+        No accommodations yet.
+      </p>
+    );
   }
 
   return houses.map((house) => {
@@ -130,20 +151,26 @@ function AccommodationLinks({ adminId, currentHouseId }: { adminId: string; curr
         <CollapsibleTrigger
           className="group/collapsible"
           render={
-            <SidebarMenuButton tooltip={`${house.street} ${house.houseNumber}`} isActive={house.id === currentHouseId} />
+            <SidebarMenuButton
+              tooltip={`${house.street} ${house.houseNumber}`}
+              isActive={house.id === currentHouseId}
+            />
           }
         >
           <Building2 />
           <span>
             {house.street} {house.houseNumber}
           </span>
-          <ChevronRight className="ml-auto transition-transform group-data-[panel-open]/collapsible:rotate-90" />
+          <ChevronRight className="ml-auto transition-transform group-data-panel-open/collapsible:rotate-90" />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub>
             {modules.map((module) => (
               <SidebarMenuSubItem key={module.url}>
-                <SidebarMenuSubButton isActive={pathname === module.url} render={<Link href={module.url} />}>
+                <SidebarMenuSubButton
+                  isActive={pathname === module.url}
+                  render={<Link href={module.url} />}
+                >
                   <span>{module.title}</span>
                 </SidebarMenuSubButton>
               </SidebarMenuSubItem>
@@ -155,7 +182,13 @@ function AccommodationLinks({ adminId, currentHouseId }: { adminId: string; curr
   });
 }
 
-function NavGroup({ label, children }: { label: string; children: React.ReactNode }) {
+function NavGroup({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
@@ -168,7 +201,11 @@ function NavGroup({ label, children }: { label: string; children: React.ReactNod
 
 // Reading the URL must happen inside <Suspense> because cacheComponents is enabled.
 function Navigation() {
-  const params = useParams<{ "admin-id"?: string; "house-id"?: string; house_id?: string }>();
+  const params = useParams<{
+    "admin-id"?: string;
+    "house-id"?: string;
+    house_id?: string;
+  }>();
   const adminId = params["admin-id"];
   const tenantHouseId = params.house_id;
 
@@ -179,15 +216,26 @@ function Navigation() {
         <NavGroup label="Overview">
           <NavLinks
             items={[
-              { title: "Dashboard", url: `${base}/home`, icon: LayoutDashboard },
+              { title: "Dashboard", url: `${base}/`, icon: LayoutDashboard },
               { title: "Users", url: `${base}/users`, icon: Users },
-              { title: "All maintenance", url: `${base}/maintenance`, icon: Wrench },
-              { title: "Complaints", url: `${base}/complaints`, icon: MessageSquareWarning },
+              {
+                title: "All maintenance",
+                url: `${base}/maintenance`,
+                icon: Wrench,
+              },
+              {
+                title: "Complaints",
+                url: `${base}/complaints`,
+                icon: MessageSquareWarning,
+              },
             ]}
           />
         </NavGroup>
         <NavGroup label="Accommodations">
-          <AccommodationLinks adminId={adminId} currentHouseId={params["house-id"]} />
+          <AccommodationLinks
+            adminId={adminId}
+            currentHouseId={params["house-id"]}
+          />
         </NavGroup>
       </>
     );
@@ -200,7 +248,7 @@ function Navigation() {
         <NavGroup label="My home">
           <NavLinks
             items={[
-              { title: "My house", url: `${base}/home`, icon: Home },
+              { title: "My house", url: `${base}/`, icon: Home },
               { title: "My room", url: `${base}/room`, icon: BedDouble },
             ]}
           />
@@ -208,16 +256,32 @@ function Navigation() {
         <NavGroup label="Common spaces">
           <NavLinks
             items={[
-              { title: "Cleaning schedule", url: `${base}/cleaning`, icon: Sparkles },
-              { title: "Shared-space repairs", url: `${base}/maintenance`, icon: Wrench },
+              {
+                title: "Cleaning schedule",
+                url: `${base}/cleaning`,
+                icon: Sparkles,
+              },
+              {
+                title: "Shared-space repairs",
+                url: `${base}/maintenance`,
+                icon: Wrench,
+              },
             ]}
           />
         </NavGroup>
         <NavGroup label="Requests">
           <NavLinks
             items={[
-              { title: "Room repairs", url: `${base}/room/maintenance`, icon: Hammer },
-              { title: "Complaints", url: `${base}/complaints`, icon: MessageSquareWarning },
+              {
+                title: "Room repairs",
+                url: `${base}/room/maintenance`,
+                icon: Hammer,
+              },
+              {
+                title: "Complaints",
+                url: `${base}/complaints`,
+                icon: MessageSquareWarning,
+              },
             ]}
           />
         </NavGroup>
@@ -233,9 +297,9 @@ function BrandButton() {
   const adminId = params["admin-id"];
   const houseId = params.house_id;
   const href = adminId
-    ? `/admin-dashboard/${adminId}/home`
+    ? `/admin-dashboard/${adminId}/`
     : houseId
-      ? `/tenant-dashboard/${houseId}/home`
+      ? `/tenant-dashboard/${houseId}/`
       : "/";
   return (
     <SidebarMenuButton size="lg" render={<Link href={href} />}>
@@ -245,7 +309,9 @@ function BrandButton() {
       <div className="flex flex-col gap-0.5 leading-none">
         <span className="font-semibold">Student Housing BV</span>
         {(adminId || houseId) && (
-          <span className="text-xs text-sidebar-foreground/70">{adminId ? "Landlord" : "Tenant"}</span>
+          <span className="text-xs text-sidebar-foreground/70">
+            {adminId ? "Landlord" : "Tenant"}
+          </span>
         )}
       </div>
     </SidebarMenuButton>
@@ -255,7 +321,10 @@ function BrandButton() {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const router = useRouter();
   const [authError, setAuthError] = React.useState("");
-  const [profile, setProfile] = React.useState<{ name: string; email: string } | null>(null);
+  const [profile, setProfile] = React.useState<{
+    name: string;
+    email: string;
+  } | null>(null);
   const [passwordOpen, setPasswordOpen] = React.useState(false);
   // An account still on its temporary password must change it before using the app.
   const [mustChange, setMustChange] = React.useState(false);
@@ -268,7 +337,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     void supabaseBrowser()
       ?.auth.getUser()
       .then(({ data }) => {
-        if (!cancelled && data.user?.user_metadata?.must_change_password) setMustChange(true);
+        if (!cancelled && data.user?.user_metadata?.must_change_password)
+          setMustChange(true);
       });
     return () => {
       cancelled = true;
@@ -311,7 +381,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
 
       <SidebarFooter>
-        {authError && <p role="alert" className="px-2 text-xs text-red-300">{authError}</p>}
+        {authError && (
+          <p role="alert" className="px-2 text-xs text-red-300">
+            {authError}
+          </p>
+        )}
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -320,14 +394,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   {initials || "?"}
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">{profile?.name ?? "Account"}</span>
-                  <span className="truncate text-xs text-sidebar-foreground/70">{profile?.email}</span>
+                  <span className="truncate font-semibold">
+                    {profile?.name ?? "Account"}
+                  </span>
+                  <span className="truncate text-xs text-sidebar-foreground/70">
+                    {profile?.email}
+                  </span>
                 </div>
                 <ChevronsUpDown className="ml-auto size-4" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="min-w-56">
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                className="min-w-56"
+              >
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel>{profile?.email ?? "Account"}</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    {profile?.email ?? "Account"}
+                  </DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
                     <KeyRound />
                     Change password
