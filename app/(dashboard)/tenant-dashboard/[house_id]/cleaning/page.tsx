@@ -24,7 +24,7 @@ function TenantCleaning() {
   return (
     <main className="flex-1">
       <div className="flex items-center gap-4 border-b border-border px-8 py-6">
-        <Link href={`/tenant-dashboard/${houseId}/home`} aria-label="Back to my house" className="rounded-lg p-2 text-primary hover:bg-accent">
+        <Link href={`/tenant-dashboard/${houseId}/`} aria-label="Back to my house" className="rounded-lg p-2 text-primary hover:bg-accent">
           <ChevronLeft className="size-5" />
         </Link>
         <div>
