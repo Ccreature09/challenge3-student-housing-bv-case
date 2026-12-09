@@ -29,7 +29,7 @@ function AllMaintenance() {
       onUpdate={update}
       onDelete={remove}
       showHouse
-      backHref={`/admin-dashboard/${adminId}/home`}
+      backHref={`/admin-dashboard/${adminId}`}
       backLabel="Back to dashboard"
     />
   );

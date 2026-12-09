@@ -31,7 +31,7 @@ function HouseDashboard() {
     <main className="flex-1">
       <div className="flex items-center gap-4 border-b border-border px-8 py-6">
         <Link
-          href={`/admin-dashboard/${adminId}/home`}
+          href={`/admin-dashboard/${adminId}`}
           aria-label="Back to dashboard"
           className="rounded-lg p-2 text-primary hover:bg-accent"
         >

@@ -71,7 +71,7 @@ export function MaintenanceRequests({ houseId, scope }: { houseId: string; scope
       <div className={`flex flex-wrap items-center justify-between gap-4 px-8 py-6 ${line}`}>
         <div className="flex items-center gap-3">
           <Link
-            href={scope === "room" ? `${base}/room` : `${base}/home`}
+            href={scope === "room" ? `${base}/room` : base}
             aria-label={scope === "room" ? "Back to my room" : "Back to my house"}
             className="rounded-lg p-2 text-primary hover:bg-accent"
           >
