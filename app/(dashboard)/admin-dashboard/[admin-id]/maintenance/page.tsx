@@ -14,14 +14,19 @@ function AllMaintenance() {
   const adminId = useParams<{ "admin-id": string }>()["admin-id"];
   const load = useCallback(async () => {
     const result = await getAllMaintenanceRequests(adminId);
-    return result.ok ? { ok: true as const, data: { scopeTitle: null, requests: result.data } } : result;
+    return result.ok
+      ? { ok: true as const, data: { scopeTitle: null, requests: result.data } }
+      : result;
   }, [adminId]);
   const update = useCallback(
     (requestId: string, input: { status: string; response: string }) =>
       updateAdminMaintenanceRequest(adminId, requestId, input),
     [adminId],
   );
-  const remove = useCallback((requestId: string) => deleteAdminMaintenanceRequest(adminId, requestId), [adminId]);
+  const remove = useCallback(
+    (requestId: string) => deleteAdminMaintenanceRequest(adminId, requestId),
+    [adminId],
+  );
   return (
     <MaintenanceBoard
       title={() => "All accommodations"}
@@ -29,7 +34,7 @@ function AllMaintenance() {
       onUpdate={update}
       onDelete={remove}
       showHouse
-      backHref={`/admin-dashboard/${adminId}`}
+      backHref={`/admin-dashboard/${adminId}/`}
       backLabel="Back to dashboard"
     />
   );
