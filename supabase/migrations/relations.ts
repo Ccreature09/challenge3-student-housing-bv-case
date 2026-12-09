@@ -1,26 +1,7 @@
 import { relations } from "drizzle-orm/relations";
-import { users, calendarEvents, houses, maintenanceOrComplaints, rooms, announcements, roomAssignments, cleaningAreas, cleaningTasks } from "./schema";
-
-export const calendarEventsRelations = relations(calendarEvents, ({one}) => ({
-	user_assignedUserId: one(users, {
-		fields: [calendarEvents.assignedUserId],
-		references: [users.id],
-		relationName: "calendarEvents_assignedUserId_users_id"
-	}),
-	user_createdBy: one(users, {
-		fields: [calendarEvents.createdBy],
-		references: [users.id],
-		relationName: "calendarEvents_createdBy_users_id"
-	}),
-}));
+import { users, houses, maintenanceOrComplaints, rooms, announcements, roomAssignments, cleaningAreas, cleaningTasks } from "./schema";
 
 export const usersRelations = relations(users, ({many}) => ({
-	calendarEvents_assignedUserId: many(calendarEvents, {
-		relationName: "calendarEvents_assignedUserId_users_id"
-	}),
-	calendarEvents_createdBy: many(calendarEvents, {
-		relationName: "calendarEvents_createdBy_users_id"
-	}),
 	maintenanceOrComplaints: many(maintenanceOrComplaints),
 	announcements: many(announcements),
 	roomAssignments: many(roomAssignments),
